@@ -43,31 +43,45 @@ Due to license restrictions, the integrated dataset is **not redistributed**. Re
 
 ## Repository Structure
 ```
+
+
 geofairbuilding/
-├── config/                  # Configuration files
-├── config.py                # Main configuration script
-├── data_preprocess/         # Data preprocessing scripts
-├── dataset.py               # Dataset loader
-├── debug_metadata.py        # Metadata verification
-├── diagnosis/               # Diagnostic analysis scripts (GD, MGWR)
-├── evaluate_fairness.py     # Fairness metrics (SFR, SFI, Gi*)
-├── evaluate_sam.py          # SAM evaluation
-├── evaluate_segformer.py    # SegFormer evaluation
-├── experiments/             # Experiment orchestration
-├── fairness/                # Fairness metric implementations
-├── figures/                 # Figures for README and paper
-├── HDI/                     # HDI-stratified data or results
-├── GeoFair-Building-v1.0/   # Benchmark data or reconstruction outputs
-├── mitigation/              # Mitigation strategies (GWL, GSS, etc.)
-├── models.py                # Model definitions
-├── README.md                # Project documentation
-├── reevaluate_unet.py       # U-Net re-evaluation
-├── requirements.txt         # Python dependencies
-├── run_all_experiments.py   # Run all experiments
-├── split_dataset.py         # Dataset splitting
-├── train_segformer.py       # SegFormer training
-├── train_unet.py            # U-Net training
-└── utils.py                 # Utility functions
+├── README.md                   # Project documentation (this file)
+├── requirements.txt            # Python dependencies
+├── protocol.yaml               # Training/validation/test split and hyperparameters
+│
+├── config.py                   # Main configuration (paths, hyperparameters)
+├── dataset.py                  # Dataset loader for GeoFair-Building v1.0
+├── models.py                   # Model definitions (SegFormer, U-Net, etc.)
+├── utils.py                    # Utility functions (losses, metrics)
+│
+├── fairness/                   # Fairness metric implementations (SFR, SFI, LISA)
+├── diagnosis/                  # Diagnostic analysis scripts (Geographical Detector, MGWR)
+├── mitigation/                 # Mitigation strategies (GWL, GAT)
+├── data_preprocess/            # Scripts to reconstruct the benchmark from public sources
+│
+├── scripts/                    # Revision-specific analysis & evaluation scripts
+│   ├── build_tile_master.py    # Build tile_master.csv (IoU, coordinates, metadata)
+│   ├── eval_gat_v2.py          # GAT threshold selection & evaluation (val→test)
+│   ├── t2_1_residual_sfr.py    # Residual-based SFR and Moran's I
+│   ├── t2_3_city_level.py      # City-level breakdown, Kruskal-Wallis, bootstrap CIs
+│   ├── t2_4_stratified_sfr.py  # Stratified SFR by settlement type
+│   ├── t2_5_balanced_sfr.py    # Balanced subset and reweighted SFR
+│   ├── p1_aggregation_sensitivity.py  # Partition sensitivity (continent/city/block)
+│   └── ...                     # Other sensitivity analysis scripts
+│
+├── training/                   # Model training scripts
+│   ├── train_segformer.py      # Baseline SegFormer training
+│   └── train_segformer_fair.py # GWL (geographically weighted loss) training
+│
+├── evaluation/                 # Model evaluation scripts
+│   ├── evaluate_segformer.py   # Baseline evaluation (IoU, Precision, Recall, F1)
+│   └── evaluate_fairness.py    # SFR and SFI computation
+│
+└── data/                       # Small metadata files (not the full imagery)
+    ├── tile_master.csv         # Per-tile IoU and geographic attributes (n=960)
+    ├── splits.csv              # Train/val/test split assignment
+    └── metadata.csv            # Tile-level metadata (continent, HDI, density, etc.)
 
 
 ```
@@ -120,18 +134,7 @@ Outputs: SFR, SFI, Getis-Ord Gi* hotspots.
 python evaluate_segformer.py
 ```
 
-- SAM (zero-shot):
 
-```bash
-
-python evaluate_sam.py
-```
-
-- U-Net:
-
-```bash
-
-python reevaluate_unet.py
 ```
 
 ## Diagnostic Analysis
@@ -140,11 +143,13 @@ Geographical detector and MGWR are implemented in evaluate_fairness.py and can b
 ## Results
 Key findings from the manuscript:
 
-- Spatial Fairness Ratio (SFR) = 0.579
-- Best region: Oceania (IoU = 0.659)
-- Worst region: South America (IoU = 0.382)
-- Dominant driver: Training sample density (q = 0.683)
-- GWL improves SFR to 0.641 with only 1.2 pp drop in global IoU
+*   **Baseline Performance**: Global IoU is 0.5061, with a Spatial Fairness Ratio (SFR) of **0.5642**.
+*   **Extremes**: Best-performing region is Oceania (IoU = 0.6645), while the worst-performing is South America (IoU = 0.3749), revealing a 44% relative gap.
+*   **Dominant Driver**: Geographical Detector identifies training sample density (q = 0.683) as the primary driver of geographic unfairness.
+*   **Mitigation Strategies**:
+    *   **GWL (Geographically Weighted Loss)**: Achieves limited gains (SFR 0.5642 → 0.5844), indicating that per-sample weighting alone is insufficient.
+    *   **GAT (Geographically Adaptive Thresholding)**: A simple inference-time adjustment that significantly raises the SFR to **0.6074** and lifts South America's IoU from 0.3749 to **0.4865** without any retraining.
+*   **Scale Sensitivity (MAUP)**: SFR drops from 0.5642 (continent level) to 0.2429 (city level), consistent with the Modifiable Areal Unit Problem.
 
 ## Citation
 
