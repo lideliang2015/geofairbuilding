@@ -10,7 +10,7 @@ This repository accompanies the manuscript:
 
 ---
 
-<img src="figures/fig_01.png" width="700">
+<img src="figures/Figure1.tif" width="700">
 
 ## Overview
 
